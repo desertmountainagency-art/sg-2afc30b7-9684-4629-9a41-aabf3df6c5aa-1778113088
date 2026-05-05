@@ -3,19 +3,21 @@ import { AuthGuard } from "@/components/AuthGuard";
 import { PrayerInput } from "@/components/PrayerInput";
 import { PrayerResponse } from "@/components/PrayerResponse";
 import { SEO } from "@/components/SEO";
-import { prayerService, type PrayerWithResponse } from "@/services/prayerService";
+import { prayerService, type PrayerWithResponse, type Prayer, type PrayerResponse as DBPrayerResponse } from "@/services/prayerService";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Loader2, LogOut, History, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
-  const [loading, setLoading] = useState(false);
-  const [currentResponse, setCurrentResponse] = useState<any>(null);
-  const [prayers, setPrayers] = useState<PrayerWithResponse[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentResponse, setCurrentResponse] = useState<DBPrayerResponse | null>(null);
+  const [prayerHistory, setPrayerHistory] = useState<PrayerWithResponse[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const { toast } = useToast();
+  const router = useRouter();
 
   useEffect(() => {
     loadPrayers();
@@ -23,41 +25,65 @@ export default function Home() {
 
   const loadPrayers = async () => {
     const userPrayers = await prayerService.getUserPrayers();
-    setPrayers(userPrayers);
+    setPrayerHistory(userPrayers);
   };
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
   };
 
-  const handleSubmit = async (content: string) => {
-    setLoading(true);
+  const handlePrayerSubmit = async (content: string) => {
+    setIsLoading(true);
     setCurrentResponse(null);
 
     try {
-      const prayer = await prayerService.createPrayer(content);
-      if (!prayer) throw new Error("Failed to create prayer");
+      // Call OpenAI API to generate personalized prayer
+      const apiResponse = await fetch("/api/generate-prayer", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prayer_text: content }),
+      });
 
-      const mockResponse = await prayerService.createPrayerResponse(
-        prayer.id,
-        `Loving Father, I lift up this dear soul who is carrying the weight of ${content.toLowerCase().includes("work") ? "work demands and deadlines" : content.toLowerCase().includes("parent") || content.toLowerCase().includes("child") ? "parenting and family responsibilities" : "life's many demands"}. Wrap them in Your peace tonight. Remind them that You see every effort, every moment of exhaustion, and that Your grace is sufficient. Help them rest in Your presence, knowing they are held, loved, and never alone. Amen.`,
-        content.toLowerCase().includes("overwhelm") ? "Philippians 4:6-7" : content.toLowerCase().includes("parent") || content.toLowerCase().includes("child") ? "Psalm 127:3" : "Matthew 11:28-30",
-        content.toLowerCase().includes("overwhelm") ? "Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God. And the peace of God, which transcends all understanding, will guard your hearts and your minds in Christ Jesus." : content.toLowerCase().includes("parent") || content.toLowerCase().includes("child") ? "Children are a heritage from the Lord, offspring a reward from him." : "Come to me, all you who are weary and burdened, and I will give you rest. Take my yoke upon you and learn from me, for I am gentle and humble in heart, and you will find rest for your souls.",
-        content.toLowerCase().includes("work") ? "Tomorrow morning, before opening your laptop, take three deep breaths and speak this truth aloud: 'My worth is not in my productivity.'" : content.toLowerCase().includes("parent") || content.toLowerCase().includes("child") ? "Tonight after the kids are asleep, spend five minutes sitting in silence—no phone, no tasks. Just be present with yourself and God." : "Set a gentle reminder on your phone for tomorrow at 3pm: 'Pause. Breathe. You're doing better than you think.'"
-      );
+      if (!apiResponse.ok) {
+        throw new Error("Failed to generate prayer");
+      }
 
-      if (mockResponse) {
-        setCurrentResponse(mockResponse);
-        await loadPrayers();
+      const aiResponse = await apiResponse.json();
+
+      // Save to database - first the prayer, then the response
+      const savedPrayer = await prayerService.createPrayer(content);
+
+      if (savedPrayer) {
+        const savedResponse = await prayerService.createPrayerResponse(
+          savedPrayer.id,
+          aiResponse.prayer,
+          aiResponse.verse_reference,
+          aiResponse.verse,
+          aiResponse.action_step
+        );
+
+        if (savedResponse) {
+          setCurrentResponse(savedResponse);
+          
+          // Add to history
+          const prayerWithResp: PrayerWithResponse = {
+            ...savedPrayer,
+            prayer_responses: [savedResponse]
+          };
+          setPrayerHistory((prev) => [prayerWithResp, ...prev]);
+        }
       }
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to process prayer. Please try again.",
-        variant: "destructive",
+      console.error("Error generating prayer:", error);
+      toast({ 
+        title: "Error", 
+        description: "Failed to generate prayer response. Please try again.",
+        variant: "destructive" 
       });
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   };
 
@@ -124,7 +150,7 @@ export default function Home() {
                 </p>
               </div>
 
-              {prayers.length === 0 ? (
+              {prayerHistory.length === 0 ? (
                 <Card className="p-12 text-center border-border/50">
                   <p className="text-muted-foreground">
                     No prayers yet. Begin your first conversation with God.
@@ -132,7 +158,7 @@ export default function Home() {
                 </Card>
               ) : (
                 <div className="space-y-6">
-                  {prayers.map((prayer) => (
+                  {prayerHistory.map((prayer) => (
                     <Card key={prayer.id} className="p-6 border-border/50 bg-card/50 backdrop-blur-sm">
                       <div className="flex items-start justify-between gap-4 mb-4">
                         <div className="flex-1">
@@ -179,10 +205,10 @@ export default function Home() {
               </div>
 
               <div className="max-w-2xl mx-auto">
-                <PrayerInput onSubmit={handleSubmit} isLoading={loading} />
+                <PrayerInput onSubmit={handlePrayerSubmit} isLoading={isLoading} />
               </div>
 
-              {loading && !currentResponse && (
+              {isLoading && !currentResponse && (
                 <div className="max-w-2xl mx-auto">
                   <Card className="p-12 text-center border-border/50 bg-card/50 backdrop-blur-sm">
                     <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
