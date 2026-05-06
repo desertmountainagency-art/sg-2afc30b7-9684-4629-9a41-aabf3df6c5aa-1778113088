@@ -1,60 +1,51 @@
-@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=Libre+Baskerville:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Crimson+Pro:wght@300;400;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
-
 @layer base {
   :root {
-    --radius: 0.55rem;
-    --background: 40 40% 96%;
-    --foreground: 235 45% 15%;
-    --card: 0 0% 100%;
-    --card-foreground: 235 45% 15%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 235 45% 15%;
-    --primary: 235 45% 25%;
-    --primary-foreground: 40 40% 96%;
-    --secondary: 235 20% 90%;
-    --secondary-foreground: 235 45% 25%;
-    --muted: 235 15% 94%;
-    --muted-foreground: 235 20% 45%;
-    --accent: 38 90% 62%;
-    --accent-foreground: 235 45% 15%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 235 15% 88%;
-    --input: 235 15% 88%;
-    --ring: 235 45% 25%;
-  }
-
-  .dark {
-    --radius: 0.55rem;
-    --background: 235 45% 8%;
-    --foreground: 40 40% 96%;
-    --card: 235 40% 12%;
-    --card-foreground: 40 40% 96%;
-    --popover: 235 40% 10%;
-    --popover-foreground: 40 40% 96%;
-    --primary: 235 45% 25%;
-    --primary-foreground: 40 40% 96%;
-    --secondary: 235 30% 20%;
-    --secondary-foreground: 40 40% 96%;
-    --muted: 235 30% 18%;
-    --muted-foreground: 235 15% 65%;
-    --accent: 38 90% 62%;
-    --accent-foreground: 235 45% 15%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 235 30% 22%;
-    --input: 235 30% 22%;
-    --ring: 235 45% 35%;
+    /* Near-black background - deep evening charcoal */
+    --background: 30 8% 8%;
+    
+    /* Warm cream foreground - like aged prayer journal pages */
+    --foreground: 40 30% 92%;
+    
+    /* Rich amber primary - candlelight gold */
+    --primary: 35 75% 58%;
+    --primary-foreground: 30 8% 8%;
+    
+    /* Dark slate for elevated surfaces */
+    --card: 30 8% 12%;
+    --card-foreground: 40 30% 92%;
+    
+    /* Muted dark slate */
+    --muted: 30 8% 15%;
+    --muted-foreground: 40 15% 65%;
+    
+    /* Amber accent for CTAs and divine responses */
+    --accent: 35 75% 58%;
+    --accent-foreground: 30 8% 8%;
+    
+    /* Subtle warm borders */
+    --border: 40 15% 20%;
+    --input: 40 15% 20%;
+    --ring: 35 75% 58%;
+    
+    /* Popover surfaces */
+    --popover: 30 8% 12%;
+    --popover-foreground: 40 30% 92%;
+    
+    /* Secondary warm stone */
+    --secondary: 35 20% 25%;
+    --secondary-foreground: 40 30% 92%;
+    
+    /* Destructive stays subtle */
+    --destructive: 0 60% 45%;
+    --destructive-foreground: 40 30% 92%;
+    
+    --radius: 0.5rem;
   }
 }
 
@@ -64,11 +55,6 @@
   }
   body {
     @apply bg-background text-foreground;
-  }
-}
-
-@layer components {
-  .container {
-    @apply mx-auto px-4 md:px-6 lg:px-8 max-w-3xl w-full;
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
