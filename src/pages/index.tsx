@@ -47,7 +47,8 @@ export default function Home() {
       });
 
       if (!apiResponse.ok) {
-        throw new Error("Failed to generate prayer");
+        const errorData = await apiResponse.json().catch(() => ({ error: "Unknown error" }));
+        throw new Error(errorData.error || "Failed to generate prayer");
       }
 
       const aiResponse = await apiResponse.json();
@@ -79,7 +80,7 @@ export default function Home() {
       console.error("Error generating prayer:", error);
       toast({ 
         title: "Error", 
-        description: "Failed to generate prayer response. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to generate prayer response. Please try again.",
         variant: "destructive" 
       });
     } finally {

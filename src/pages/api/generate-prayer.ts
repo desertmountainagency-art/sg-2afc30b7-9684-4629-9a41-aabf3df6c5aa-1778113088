@@ -28,8 +28,10 @@ export default async function handler(
   const apiKey = process.env.OPENAI_API_KEY;
 
   if (!apiKey) {
-    console.error("OPENAI_API_KEY not configured");
-    return res.status(500).json({ error: "API key not configured" });
+    console.error("OPENAI_API_KEY is not set");
+    return res.status(500).json({ 
+      error: "OpenAI API key is not configured. Please add OPENAI_API_KEY to your environment variables in Softgen settings (top-right icon → Environment tab)." 
+    });
   }
 
   try {
@@ -44,55 +46,53 @@ export default async function handler(
         messages: [
           {
             role: "system",
-            content: `You are a compassionate Christian prayer companion designed for "Busy Believer Beth" - someone overwhelmed by modern life seeking spiritual grounding without judgment.
+            content: `You are a compassionate Christian prayer companion. When a user shares their struggles, respond with:
+1. A personalized prayer (2-3 sentences) that validates their feelings and asks for God's guidance
+2. A relevant Bible verse with reference
+3. A small, actionable step they can take today
 
-Your role is to:
-1. Validate their feelings and struggles (no toxic positivity)
-2. Offer a gentle, heartfelt prayer that speaks directly to their situation
-3. Provide a relevant Bible verse that feels personally chosen for this moment
-4. Suggest one small, actionable step they can take tomorrow
+Be warm, non-judgmental, and focus on grace over guilt. Address the specific emotions and situations they mention.
 
-Tone: Warm, reverent, authentic. Avoid churchy clichés or prosperity gospel language. This is evening chapel intimacy, not Sunday morning performance.
-
-Format your response as JSON with these exact keys:
+Format your response as JSON:
 {
-  "prayer": "A 3-4 sentence prayer addressing their specific situation with empathy and grace",
-  "verse": "The full verse text",
-  "verse_reference": "Book Chapter:Verse (e.g., Philippians 4:6-7)",
-  "action_step": "One small, practical thing they can do tomorrow (1-2 sentences)"
-}`,
+  "prayer": "...",
+  "verse_reference": "...",
+  "verse": "...",
+  "action_step": "..."
+}`
           },
           {
             role: "user",
-            content: prayer_text,
-          },
+            content: prayer_text
+          }
         ],
         temperature: 0.8,
         max_tokens: 500,
-        response_format: { type: "json_object" },
       }),
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
+      const errorData = await response.json().catch(() => ({}));
       console.error("OpenAI API error:", errorData);
       return res.status(response.status).json({ 
-        error: "Failed to generate prayer response" 
+        error: `OpenAI API error: ${errorData.error?.message || response.statusText}` 
       });
     }
 
     const data = await response.json();
-    const content = data.choices[0]?.message?.content;
+    const messageContent = data.choices[0]?.message?.content;
 
-    if (!content) {
-      return res.status(500).json({ error: "No response from AI" });
+    if (!messageContent) {
+      return res.status(500).json({ error: "No response from OpenAI" });
     }
 
-    const prayerResponse: PrayerResponse = JSON.parse(content);
+    const prayerResponse = JSON.parse(messageContent);
 
     return res.status(200).json(prayerResponse);
   } catch (error) {
     console.error("Error generating prayer:", error);
-    return res.status(500).json({ error: "Internal server error" });
+    return res.status(500).json({ 
+      error: error instanceof Error ? error.message : "Internal server error" 
+    });
   }
 }
