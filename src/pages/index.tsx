@@ -37,6 +37,18 @@ export default function Home() {
     setCurrentResponse(null);
 
     try {
+      // Check authentication first
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({
+          title: "Sign in required",
+          description: "Please sign in to save your prayers and receive responses.",
+          variant: "destructive"
+        });
+        router.push("/auth");
+        return;
+      }
+
       // Call OpenAI API to generate personalized prayer
       const apiResponse = await fetch("/api/generate-prayer", {
         method: "POST",
