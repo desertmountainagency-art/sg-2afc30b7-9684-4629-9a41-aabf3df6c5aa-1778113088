@@ -4,14 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { SEO } from "@/components/SEO";
-import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { SEO } from "@/components/SEO";
 
-export default function AuthPage() {
+export default function Auth() {
+  const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isSignUp, setIsSignUp] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -39,10 +38,10 @@ export default function AuthPage() {
         if (error) throw error;
         router.push("/");
       }
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Authentication failed",
+        description: error.message,
         variant: "destructive",
       });
     } finally {
@@ -54,66 +53,65 @@ export default function AuthPage() {
     <>
       <SEO 
         title="Sign In - Grace & Ground"
-        description="A sacred space for your prayers and spiritual journey"
+        description="Enter your sacred space for prayer and spiritual guidance"
       />
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="w-full max-w-md space-y-8">
-          <div className="text-center space-y-2">
+      <div className="min-h-screen relative flex items-center justify-center p-4">
+        {/* Background image with overlay */}
+        <div 
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: "url(/generated-image-1778112343514.png)" }}
+        />
+        <div className="absolute inset-0 bg-background/85 backdrop-blur-sm" />
+        
+        {/* Content */}
+        <div className="relative z-10 w-full max-w-md">
+          <div className="text-center mb-8 space-y-3">
             <h1 className="text-4xl font-serif font-bold text-primary tracking-tight">
               Grace & Ground
             </h1>
-            <p className="text-muted-foreground text-lg">
-              A quiet place for your prayers
+            <p className="text-muted-foreground leading-relaxed">
+              Enter your quiet sanctuary
             </p>
           </div>
 
-          <Card className="p-8 border-border/50 bg-card/50 backdrop-blur-sm">
+          <Card className="p-8 border-border/50 bg-card/90 backdrop-blur-md">
             <form onSubmit={handleAuth} className="space-y-6">
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="email" className="block text-sm font-serif font-semibold text-foreground/80 mb-2">
-                    Email
-                  </label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="your@email.com"
-                    required
-                    className="bg-background border-border/50"
-                  />
-                </div>
+              <div className="space-y-2">
+                <label htmlFor="email" className="text-sm font-medium text-foreground">
+                  Email
+                </label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="your@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="bg-background/50 border-border/50"
+                />
+              </div>
 
-                <div>
-                  <label htmlFor="password" className="block text-sm font-serif font-semibold text-foreground/80 mb-2">
-                    Password
-                  </label>
-                  <Input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    required
-                    className="bg-background border-border/50"
-                  />
-                </div>
+              <div className="space-y-2">
+                <label htmlFor="password" className="text-sm font-medium text-foreground">
+                  Password
+                </label>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="bg-background/50 border-border/50"
+                />
               </div>
 
               <Button
                 type="submit"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
                 disabled={loading}
-                className="w-full bg-accent hover:bg-accent/90 text-accent-foreground font-serif font-semibold text-lg h-12"
               >
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    {isSignUp ? "Creating account..." : "Signing in..."}
-                  </>
-                ) : (
-                  isSignUp ? "Create Account" : "Sign In"
-                )}
+                {loading ? "Loading..." : isSignUp ? "Create Account" : "Sign In"}
               </Button>
 
               <div className="text-center">
@@ -122,17 +120,17 @@ export default function AuthPage() {
                   onClick={() => setIsSignUp(!isSignUp)}
                   className="text-sm text-muted-foreground hover:text-primary transition-colors"
                 >
-                  {isSignUp ? "Already have an account? Sign in" : "Need an account? Sign up"}
+                  {isSignUp
+                    ? "Already have an account? Sign in"
+                    : "Need an account? Sign up"}
                 </button>
               </div>
             </form>
           </Card>
 
-          <div className="text-center text-sm text-muted-foreground max-w-sm mx-auto space-y-2">
-            <p>
-              Your prayers are private and sacred. We use secure encryption to protect your conversations.
-            </p>
-          </div>
+          <p className="text-center text-sm text-muted-foreground/60 mt-6 leading-relaxed">
+            A sacred space for honest prayers and gentle guidance
+          </p>
         </div>
       </div>
     </>
